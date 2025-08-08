@@ -1,36 +1,138 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## GardenPixel
+
+GardenPixel is a pixel-style garden planning app. Paint plants and elements on a full-screen grid, choose brushes from floating sidebars, switch tools from a floating toolbar with icons, and chat with a (stub) assistant.
+
+### Features
+- **Full-screen pixel grid canvas** with light grid lines and high-DPI rendering
+- **Plant and element brushes** in floating sidebars (left/right) with emoji/color previews
+- **Floating toolbar with icons** for Brush, Eraser, and Select/Move tools
+- **Click-and-drag painting** with the active brush; eraser removes cells
+- **Selection/Move tool** with marquee selection, ghost preview, click-to-deselect
+- **Floating chat dock** (UI only for now)
+
+### Tech Stack
+- **Framework**: Next.js 15 (App Router)
+- **Language**: TypeScript, React 19
+- **Styling**: Tailwind CSS v4
+- **Icons**: `lucide-react`
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+- Node.js 18+ (LTS recommended)
+- npm (or pnpm/yarn/bun)
 
+### Install
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Run (development)
+```bash
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Build
+```bash
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Start (production)
+```bash
+npm run start
+```
 
-## Learn More
+### Lint
+```bash
+npm run lint
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
+```
+gardenpixel/
+  ARCHITECTURE.md
+  src/
+    app/
+      components/
+        BrushSidebar.tsx
+        ChatDock.tsx
+        FloatingPanel.tsx
+        PixelCanvas.tsx
+        ToolbarPanel.tsx
+      lib/
+        utils.ts
+      globals.css
+      layout.tsx
+      page.tsx
+  public/
+    *.svg
+  next.config.ts
+  package.json
+  tsconfig.json
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Key Files
+- `src/app/page.tsx`: Composes the main experience (canvas + sidebars + toolbar + chat), defines brushes and active tool/brush state.
+- `src/app/components/PixelCanvas.tsx`: Canvas rendering and interactions (paint, erase, select/move, ghost preview, resizing, DPR handling).
+- `src/app/components/BrushSidebar.tsx`: Floating, draggable panels for brush selection (grid or list layouts, left/right placement).
+- `src/app/components/ToolbarPanel.tsx`: Floating toolbar with Brush, Eraser, and Select tools, now with a header icon.
+- `src/app/components/FloatingPanel.tsx`: Reusable draggable/resizable panel shell used by sidebars, toolbar, and chat dock.
+- `src/app/components/ChatDock.tsx`: Floating chat UI (no backend calls).
+- `ARCHITECTURE.md`: In-depth overview of the rendering strategy, data model, and components.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture (summary)
+- **State model**
+  - Brush: `{ id: string; label: string; color: string; emoji?: string }`
+  - Painted cells: `Map<string, string>` mapping `"x,y"` → `brushId`
+  - Active brush and tool stored in `page.tsx` and passed to `PixelCanvas`
+- **Rendering**
+  - A single `<canvas>` draws painted cells and light grid lines; resizes with viewport; high-DPI via device pixel ratio transform
+- **Interaction**
+  - Painting and erasing update the sparse cell map
+  - Selection draws a dashed rectangle, computes membership from painted cells, and supports moving with a ghost preview
 
-## Deploy on Vercel
+See `ARCHITECTURE.md` for full details.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Usage
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Brushes
+- Use the left/right floating sidebars to pick a brush. Items show emoji or a color swatch.
+- You can extend the brush catalogs by editing arrays in `src/app/page.tsx`.
+
+### Tools (Toolbar)
+- **Brush**: Paint cells with the active brush. Click or click-and-drag.
+- **Eraser**: Remove painted cells. Click or click-and-drag.
+- **Select/Move**:
+  - Click a cell to start a selection; drag to create a marquee.
+  - Release to select all painted cells within the box.
+  - Click inside an existing selection and drag to move it. A semi-transparent preview follows the cursor.
+  - Release to apply the move; the selection updates to the moved cells.
+  - Click inside the selection without moving to deselect.
+  - Click on empty space to clear selection if nothing is captured.
+
+### Canvas
+- Grid size adapts to the viewport.
+- Existing painted cells persist through resize by redrawing from the sparse map.
+
+### Configuration
+- Cell size is configurable via the `cellSize` prop on `PixelCanvas` (default `20`).
+- Icons come from `lucide-react` and can be swapped/extended in `ToolbarPanel.tsx` and other panels.
+
+## Extending
+- **Add brushes**: Edit `plantBrushes`/`elementBrushes` in `src/app/page.tsx`.
+- **Persist designs**: Add localStorage or a backend. The canonical state is the `Map<string,string>` of painted cells in `PixelCanvas`.
+- **New tools**: Extend the `Tool` union in `ToolbarPanel.tsx`/`page.tsx`, and add handling in `PixelCanvas.tsx`.
+- **Styling**: Tailwind v4 is configured; adjust tokens and classes in `globals.css` and components.
+
+## Scripts
+- **dev**: `next dev --turbopack`
+- **build**: `next build`
+- **start**: `next start`
+- **lint**: `next lint`
+
+## Notes
+- The chat dock is UI-only and does not call any backend services yet.
+- No server-side persistence is implemented; all state is in-memory on the client.
+
+## License
+This project is provided as-is without a specified license. Add a license if you plan to distribute.
